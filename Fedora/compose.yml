@@ -1,0 +1,105 @@
+# ==========================================
+# compose.yml
+#
+# | 項目 | 内容 | 備考 |
+# | --- | --- | --- |
+# | name | プロジェクト名 | 全て小文字 |
+# | services | 作成したいサービスを列挙 | YAMLはスペース2つ |
+# | linux / db | 作成するサービスの名前 | docker composeで管理する際に必要 |
+#
+# ==========================================
+
+# name: project1
+
+services:
+  linux:
+    # ==========================================
+    # linuxサービスの設定項目
+    #
+    # | 項目 | 内容 | 備考 |
+    # | --- | --- | --- |
+    # | container_name | コンテナ名 | 外部から見た時の名前 |
+    # | hostname | ホスト名 | - |
+    # | build | Dockerfileの設定 | - |
+    # | image | 使用するコンテナイメージ | Dockerfileが無い場合指定 |
+    # | volumes | マウントするフォルダ設定(データを永続化) | ホストディレクトリ: コンテナ内ディレクトリ |
+    # | restart | コンテナの起動設定 | no unless-stopped always ... |
+    # | environment | コンテナ内の環境変数を設定 | Python の `os.environ.get` 等でも取得可能 |
+    # | ports | 外部からアクセス可能なポートを設定 | ホストマシンのポート番号:コンテナのポート番号 |
+    # | depends_on | サービス間の依存関係を定義 | - |
+    # | command | サービスが起動したときに実行するコマンド | - |
+    # 
+    # IPアドレスの確認 : docker inspect --format="{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}" [${container_name}の値]
+    #
+    # ==========================================
+    env_file: .env
+    
+    container_name: ${CONTAINER_NAME}
+
+    hostname: ${CONTAINER_NAME}
+
+    build: 
+      # ==========================================
+      # Dockerfileの設定項目
+      #
+      # | 項目 | 内容 |
+      # | --- | --- |
+      # | context/dockerfile | Dockerfileへの相対パス |
+      # | args | Dockerfile内の環境変数を設定 |
+      #
+      # ==========================================
+
+      context: ${Dockerfile_DIR}
+      dockerfile: ${Dockerfile}
+      args:
+        WS:           ${WS}
+        USER_NAME:    ${USER_NAME}
+        PASSWORD:     ${PASSWORD}
+        ENTRY_DIR:    ${ENTRY_DIR}
+        ENTRY_POINT:  ${ENTRY_POINT}
+        LANG:         ${LANG}
+    
+    # image: fedora:latest
+
+    volumes:
+      - ${VOLUME}:/home/${USER_NAME}/${WS}
+
+    restart: no
+
+    environment:
+      - TZ=${TIME_ZONE}
+      - LANG=${LANG}
+    
+    ports:
+      - "${PORT}:3000"
+    
+    # depends_on:
+      # ==========================================
+      # サービス間 依存関係の設定項目
+      #
+      # | 項目 | 内容 | 備考 |
+      # | --- | --- | --- |
+      # | db | 依存サービス名 | dbサービス参照 |
+      #
+      # ==========================================
+      # - db                                # 先にdbサービスが動いていることを確認する
+
+    command:
+      - /home/${USER_NAME}/${ENTRY_DIR}/${ENTRY_POINT}
+    
+    networks:
+      - docker_eth
+
+networks:
+  default:
+    external: true
+    name: bridge
+
+  docker_eth:
+    name: ${NETWORK_NAME}
+    driver: bridge
+    ipam:
+      driver: default
+      config:                               # 物理ネットワークに直接接続したい場合は実環境に合わせる
+        - subnet: ${IP_SUBNET_ADDR}/${IP_PREFIX}
+          gateway: ${IP_GATEWAY_ADDR}
