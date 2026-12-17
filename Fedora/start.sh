@@ -216,6 +216,11 @@ for _guard_cmd in "${BLOCKED_COMMANDS[@]}"; do
 done
 unset _guard_cmd
 
+
+diff() {
+  command diff -u "$1" "$2" | delta --side-by-side
+}
+
 EOF
 
 while true; do

@@ -19,7 +19,7 @@ ENV GROUP_ID=1001
 # コマンドが長くなる場合は \ で改行すること
 RUN dnf -y upgrade --refresh && \
     dnf -y install \
-    sudo nano iproute iputils passwd glibc-langpack-ja which clear busybox ps top&& \
+    sudo nano iproute iputils passwd glibc-langpack-ja which clear busybox ps top git-delta&& \
     dnf -y group install development-tools&&\
     dnf clean all && \
     useradd -m -s /bin/bash -u ${USER_ID} ${USER_NAME} && \
